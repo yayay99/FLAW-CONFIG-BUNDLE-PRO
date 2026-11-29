@@ -3,7 +3,6 @@ package com.flaw.configbundlepro
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -17,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -32,12 +32,18 @@ class MainActivity : ComponentActivity() {
         setContent {
             var tab by remember { mutableStateOf("Beranda") }
             var selectedGame by remember { mutableStateOf("Free Fire") }
-            var sets by remember { mutableStateOf(prefs.getStringSet("sets", setOf("Rush MP40", "Ranked M1887"))?.toList() ?: emptyList()) }
+            var sets by remember { mutableStateOf(prefs.getStringSet("sets", setOf("Rush MP40", "Ranked M1887"))?.toList()?.sorted() ?: emptyList()) }
+            var renameTarget by remember { mutableStateOf<String?>(null) }
+            var renameValue by remember { mutableStateOf("") }
+            fun persist(next: List<String>) {
+                sets = next.distinct().sorted()
+                prefs.edit().putStringSet("sets", sets.toSet()).apply()
+            }
             MaterialTheme(colorScheme = darkColorScheme(
                 background = Ink, surface = Panel, primary = Accent,
                 onBackground = Color.White, onSurface = Color.White
             )) {
-                Surface(modifier = Modifier.fillMaxSize(), color = Ink) {
+                Surface(Modifier.fillMaxSize(), color = Ink) {
                     Column(Modifier.fillMaxSize().padding(18.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
@@ -54,14 +60,14 @@ class MainActivity : ComponentActivity() {
                                 FilterChip(selected = selectedGame == game, onClick = { selectedGame = game }, label = { Text(game) })
                             }
                         }
-                        Spacer(Modifier.height(18.dp))
+                        Spacer(Modifier.height(14.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             StatCard("GAME", selectedGame, Modifier.weight(1f))
                             StatCard("TOTAL SET", sets.size.toString(), Modifier.weight(1f))
                             StatCard("STATUS", "OFFLINE", Modifier.weight(1f))
                         }
-                        Spacer(Modifier.height(20.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Spacer(Modifier.height(16.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             listOf("Beranda", "Senjata", "Bundle", "Emote", "Set Saya").forEach { item ->
                                 val short = when(item) { "Beranda" -> "Home"; "Senjata" -> "Weapon"; "Bundle" -> "Bundle"; "Emote" -> "Emote"; else -> "My Set" }
                                 Surface(
@@ -69,11 +75,11 @@ class MainActivity : ComponentActivity() {
                                     shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier.weight(1f).clickable { tab = item }
                                 ) {
-                                    Text(short, color = if (tab == item) Ink else Muted, modifier = Modifier.padding(vertical = 11.dp), fontSize = 10.sp, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                                    Text(short, color = if (tab == item) Ink else Muted, modifier = Modifier.padding(vertical = 11.dp), fontSize = 10.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                                 }
                             }
                         }
-                        Spacer(Modifier.height(20.dp))
+                        Spacer(Modifier.height(16.dp))
                         when(tab) {
                             "Beranda" -> {
                                 Text("PILIH & SIMPAN PRESET", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
@@ -86,35 +92,54 @@ class MainActivity : ComponentActivity() {
                                     FeatureCard(title, listOf("MP40 • M1887 • AK • SCAR • XM8 • UMP", "Kombinasi bundle karakter favorit", "Daftar emote dan susunan pilihan")[index], listOf(Icons.Default.Shield, Icons.Default.Person, Icons.Default.EmojiEmotions)[index]) { tab = listOf("Senjata", "Bundle", "Emote")[index] }
                                     Spacer(Modifier.height(10.dp))
                                 }
+                                FeatureCard("Set Saya", "Lihat, ubah nama, dan hapus preset tersimpan", Icons.Default.Collections) { tab = "Set Saya" }
                             }
-                            "Senjata" -> Catalog("PILIH KATEGORI SENJATA", listOf("MP40", "M1887", "AK", "SCAR", "XM8", "UMP", "AWM", "M1014"), "Tambahkan ke Set") { name ->
-                                sets = (sets + name).distinct(); prefs.edit().putStringSet("sets", sets.toSet()).apply()
-                            }
-                            "Bundle" -> Catalog("BUNDLE KARAKTER", listOf("Streetwear", "Cyber", "Warrior", "Classic", "Ranked Mix"), "Simpan Bundle") { name ->
-                                sets = (sets + name).distinct(); prefs.edit().putStringSet("sets", sets.toSet()).apply()
-                            }
-                            "Emote" -> Catalog("KOLEKSI EMOTE", listOf("Victory", "Dance", "Celebration", "Taunt", "Funny"), "Simpan Emote") { name ->
-                                sets = (sets + name).distinct(); prefs.edit().putStringSet("sets", sets.toSet()).apply()
-                            }
+                            "Senjata" -> Catalog("PILIH KATEGORI SENJATA", listOf("MP40", "M1887", "AK", "SCAR", "XM8", "UMP", "AWM", "M1014"), "Tambah") { name -> persist(sets + name) }
+                            "Bundle" -> Catalog("BUNDLE KARAKTER", listOf("Streetwear", "Cyber", "Warrior", "Classic", "Ranked Mix"), "Simpan") { name -> persist(sets + name) }
+                            "Emote" -> Catalog("KOLEKSI EMOTE", listOf("Victory", "Dance", "Celebration", "Taunt", "Funny"), "Simpan") { name -> persist(sets + name) }
                             else -> {
                                 Text("SET TERSIMPAN", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
                                 Spacer(Modifier.height(10.dp))
                                 if (sets.isEmpty()) Text("Belum ada set. Tambahkan dari menu Senjata, Bundle, atau Emote.", color = Muted)
                                 LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    items(sets) { name ->
+                                    items(sets, key = { it }) { name ->
                                         Surface(color = Panel, shape = RoundedCornerShape(14.dp)) {
-                                            Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                                                 Text(name, Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
-                                                IconButton(onClick = { sets = sets - name; prefs.edit().putStringSet("sets", sets.toSet()).apply() }) { Icon(Icons.Default.Delete, "Hapus", tint = Color(0xFFFF7777)) }
+                                                IconButton(onClick = { renameTarget = name; renameValue = name }) { Icon(Icons.Default.Edit, "Ubah nama", tint = Accent) }
+                                                IconButton(onClick = { persist(sets - name) }) { Icon(Icons.Default.Delete, "Hapus", tint = Color(0xFFFF7777)) }
                                             }
                                         }
                                     }
                                 }
                             }
                         }
-                        Spacer(Modifier.weight(1f))
-                        Text("Preset hanya disimpan di aplikasi • Tidak mengubah file game", color = Muted, fontSize = 10.sp)
+                        Spacer(Modifier.height(10.dp))
+                        Text("Preset disimpan lokal • Tidak mengubah file game", color = Muted, fontSize = 10.sp)
                     }
+                }
+                if (renameTarget != null) {
+                    AlertDialog(
+                        onDismissRequest = { renameTarget = null },
+                        title = { Text("Ubah nama set") },
+                        text = {
+                            OutlinedTextField(
+                                value = renameValue,
+                                onValueChange = { renameValue = it },
+                                singleLine = true,
+                                label = { Text("Nama baru") }
+                            )
+                        },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                val old = renameTarget
+                                val newName = renameValue.trim()
+                                if (old != null && newName.isNotEmpty()) persist((sets - old) + newName)
+                                renameTarget = null
+                            }) { Text("Simpan", color = Accent) }
+                        },
+                        dismissButton = { TextButton(onClick = { renameTarget = null }) { Text("Batal") } }
+                    )
                 }
             }
         }
@@ -149,10 +174,21 @@ private fun FeatureCard(title: String, detail: String, icon: androidx.compose.ui
 
 @Composable
 private fun Catalog(title: String, entries: List<String>, action: String, onAdd: (String) -> Unit) {
+    var search by remember { mutableStateOf("") }
+    val filtered = entries.filter { it.contains(search.trim(), ignoreCase = true) }
     Text(title, color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
-    Spacer(Modifier.height(10.dp))
+    Spacer(Modifier.height(8.dp))
+    OutlinedTextField(
+        value = search,
+        onValueChange = { search = it },
+        modifier = Modifier.fillMaxWidth(),
+        singleLine = true,
+        placeholder = { Text("Cari item...", color = Muted) },
+        leadingIcon = { Icon(Icons.Default.Search, null, tint = Muted) }
+    )
+    Spacer(Modifier.height(8.dp))
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(entries) { entry ->
+        items(filtered, key = { it }) { entry ->
             Surface(color = Panel, shape = RoundedCornerShape(14.dp)) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(entry, Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
@@ -160,5 +196,6 @@ private fun Catalog(title: String, entries: List<String>, action: String, onAdd:
                 }
             }
         }
+        if (filtered.isEmpty()) item { Text("Item tidak ditemukan.", color = Muted, modifier = Modifier.padding(12.dp)) }
     }
 }
