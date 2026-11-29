@@ -32,7 +32,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             var tab by remember { mutableStateOf("Beranda") }
             var selectedGame by remember { mutableStateOf("Free Fire") }
-            var sets by remember { mutableStateOf(prefs.getStringSet("sets", setOf("Rush MP40", "Ranked M1887"))?.toList()?.sorted() ?: emptyList()) }
+            var sets by remember { mutableStateOf<List<String>>(prefs.getStringSet("sets", setOf("Rush MP40", "Ranked M1887"))?.toList()?.sorted() ?: listOf("Rush MP40", "Ranked M1887")) }
             var renameTarget by remember { mutableStateOf<String?>(null) }
             var renameValue by remember { mutableStateOf("") }
             fun persist(next: List<String>) {
